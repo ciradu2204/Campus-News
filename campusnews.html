@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campus News</title>
+<style>
+  :root{ --brand:#6D28D9; --brand2:#8B5CF6; --bg:#F4F2FB; --dark:#1F2233; --grey:#6B7280; --line:#ECEAF3; --pink:#F472B6; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--dark)}
+  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#6D28D9,#8B5CF6)}
+  .loginbox{background:#fff;border-radius:20px;padding:38px 34px;width:360px;box-shadow:0 20px 60px rgba(0,0,0,.25);text-align:center}
+  .brandmark{font-size:34px;font-weight:800;color:var(--brand);letter-spacing:-1px;margin-bottom:4px}
+  .brandmark span{color:var(--pink)}
+  .loginbox p{color:var(--grey);font-size:14px;margin-bottom:24px}
+  .field{text-align:left;margin-bottom:14px}
+  .field label{font-size:12px;font-weight:700;color:var(--grey)}
+  .field input{width:100%;margin-top:5px;padding:12px;border:1.5px solid var(--line);border-radius:10px;font-size:15px}
+  .field input:focus{outline:2px solid #DDD6FE}
+  .bigbtn{width:100%;background:var(--brand);color:#fff;border:none;border-radius:10px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;margin-top:6px}
+  .bigbtn:hover{background:#5B21B6}
+  .hint{margin-top:16px;font-size:12px;color:var(--grey)}
+  #app{display:none}
+  nav{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .navin{max-width:640px;margin:0 auto;display:flex;align-items:center;padding:0 16px;height:58px}
+  .navin .logo{font-size:22px;font-weight:800;color:var(--brand);letter-spacing:-.5px}
+  .navin .logo span{color:var(--pink)}
+  .navright{margin-left:auto;display:flex;align-items:center;gap:12px}
+  .who{font-size:13px;color:var(--grey)}
+  .avatar{width:34px;height:34px;border-radius:50%;background:var(--brand2);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .logout{font-size:13px;color:var(--grey);background:none;border:1px solid var(--line);padding:7px 12px;border-radius:8px;cursor:pointer}
+  main{max-width:640px;margin:0 auto;padding:22px 16px 60px}
+  h2.title{font-size:20px;margin-bottom:14px}
+  .post{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+  .post .head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .post .head .a{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;background:var(--brand2)}
+  .post .head b{font-size:14px} .post .head small{color:var(--grey);font-size:12px;display:block}
+  .post .body{font-size:15px;line-height:1.5}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="loginbox">
+    <div class="brandmark">Campus<span>News</span></div>
+    <p>the latest news &amp; opportunities on campus</p>
+    <div class="field"><label>Username</label><input id="u" value="ada" autocomplete="off"></div>
+    <div class="field"><label>Password</label><input id="p" type="password" value="••••••"></div>
+    <button class="bigbtn" onclick="doLogin()">Log in</button>
+    <div class="hint">Type any name to log in.</div>
+  </div>
+</div>
+
+<div id="app">
+  <nav><div class="navin">
+    <div class="logo">Campus<span>News</span></div>
+    <div class="navright"><span class="who" id="who"></span><div class="avatar" id="avatar">A</div>
+      <button class="logout" onclick="doLogout()">Log out</button></div>
+  </div></nav>
+  <main>
+    <h2 class="title">Latest news &amp; opportunities</h2>
+    <div id="feed"></div>
+  </main>
+</div>
+
+<script>
+const API = "/api";
+
+// The cookie rides along automatically because of credentials:"include".
+async function api(path, opts = {}) {
+  return fetch(API + path, { credentials: "include", headers: { "Content-Type": "application/json" }, ...opts });
+}
+
+async function doLogin() {
+  await api("/login", { method: "POST", body: JSON.stringify({ username: document.getElementById("u").value }) });
+  showApp();
+}
+
+async function doLogout() {
+  await api("/logout", { method: "POST" });
+  location.reload();
+}
+
+// Asks the server "who am I?" — the cookie is what answers that.
+async function me() {
+  const r = await api("/me");
+  return r.ok ? await r.json() : null;
+}
+
+async function showApp() {
+  const data = await me();
+  if (!data || !data.user) { login.style.display = "flex"; app.style.display = "none"; return; }
+  login.style.display = "none"; app.style.display = "block";
+  who.textContent = data.user.name + " · " + data.user.role;
+  avatar.textContent = data.user.name[0].toUpperCase();
+  feed.innerHTML = data.items.map(it => `
+    <div class="post"><div class="head"><div class="a">${it.author[0]}</div>
+      <div><b>${it.author}</b><small>just now</small></div></div>
+      <div class="body">${it.text}</div></div>`).join("");
+}
+
+showApp();
+</script>
+</body>
+</html>
